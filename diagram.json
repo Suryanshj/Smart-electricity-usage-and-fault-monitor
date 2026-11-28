@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "author": "Smart Electricity Monitor",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "potV", "top": -20, "left": -170, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "potI", "top": 110, "left": -170, "attrs": {} },
+    { "type": "board-ssd1306", "id": "oled", "top": -150, "left": 20, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-led", "id": "ledG", "top": -120, "left": 210, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "ledR", "top": -60, "left": 210, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "rG", "top": -60, "left": 250, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rR", "top": 0, "left": 250, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 100, "left": 260, "attrs": { "volume": "0.1" } },
+    { "type": "wokwi-relay-module", "id": "relay", "top": 190, "left": 230, "attrs": {} },
+    { "type": "wokwi-pushbutton", "id": "btnReset", "top": 230, "left": -120, "attrs": { "color": "red" } },
+    { "type": "wokwi-pushbutton", "id": "btnPage", "top": 290, "left": -120, "attrs": { "color": "blue" } }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+
+    ["potV:VCC", "esp:3V3", "red", []],
+    ["potV:GND", "esp:GND.1", "black", []],
+    ["potV:SIG", "esp:34", "green", []],
+
+    ["potI:VCC", "esp:3V3", "red", []],
+    ["potI:GND", "esp:GND.1", "black", []],
+    ["potI:SIG", "esp:35", "green", []],
+
+    ["oled:VCC", "esp:3V3", "red", []],
+    ["oled:GND", "esp:GND.2", "black", []],
+    ["oled:SDA", "esp:21", "orange", []],
+    ["oled:SCL", "esp:22", "green", []],
+
+    ["esp:18", "rG:1", "green", []],
+    ["rG:2", "ledG:A", "green", []],
+    ["ledG:C", "esp:GND.2", "black", []],
+
+    ["esp:19", "rR:1", "red", []],
+    ["rR:2", "ledR:A", "red", []],
+    ["ledR:C", "esp:GND.2", "black", []],
+
+    ["esp:23", "bz:2", "purple", []],
+    ["bz:1", "esp:GND.2", "black", []],
+
+    ["esp:27", "relay:IN", "blue", []],
+    ["relay:VCC", "esp:5V", "red", []],
+    ["relay:GND", "esp:GND.2", "black", []],
+
+    ["esp:25", "btnReset:1.l", "orange", []],
+    ["btnReset:2.l", "esp:GND.1", "black", []],
+    ["esp:26", "btnPage:1.l", "blue", []],
+    ["btnPage:2.l", "esp:GND.1", "black", []]
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy Monitor Console</title>
+<style>
+:root{--bg:#101a24;--panel:#172633;--line:#2a3d4f;--ink:#e6edf3;--dim:#8fa3b5;--volt:#5cc8d7;--amp:#b9a1f0;--pow:#e8a65d;--ok:#6fcf97;--bad:#f0625a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-size:13px;color:var(--dim)}
+.pill.on{color:var(--ok);border-color:#2f6b4b}.pill.off{color:var(--bad);border-color:#7a3430}
+main{max-width:1200px;margin:0 auto;padding:18px 22px 40px;display:grid;gap:16px}
+#banner{display:none;border:1px solid #7a3430;background:#2b1a1d;border-radius:8px;padding:12px 16px;font-weight:600;color:#ffb4ae}
+#banner.show{display:block}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel h2{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--dim)}
+.big{font-size:44px;font-weight:700;line-height:1.1}
+.big small{font-size:18px;color:var(--dim);font-weight:500;margin-left:4px}
+.bar{position:relative;height:8px;background:#0e1822;border-radius:4px;margin-top:12px}
+.bar i{position:absolute;top:0;bottom:0;left:0;border-radius:4px;background:var(--c)}
+.bar b{position:absolute;top:-3px;width:2px;height:14px;background:var(--bad)}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stats div{background:var(--panel);padding:12px 14px}
+.stats span{display:block;font-size:13px;color:var(--dim)}
+.stats strong{font-size:22px;font-weight:650}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+canvas{width:100%!important;height:220px!important}
+.controls{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--ink);background:#21384b;border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{background:#2a475f}button:focus-visible,input:focus-visible{outline:2px solid var(--volt);outline-offset:2px}
+button.danger{background:#4a2428;border-color:#7a3430}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;align-items:end;margin-top:12px}
+label{font-size:13px;color:var(--dim);display:grid;gap:4px}
+input{font:inherit;background:#0e1822;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500}
+.tag{font-weight:600}.TRIP,.RESET_DENIED{color:var(--bad)}.RESET,.AUTO_RECLOSE,.BOOT{color:var(--ok)}.CONFIG,.MUTE,.ENERGY_RESET,.MANUAL_OFF{color:var(--pow)}
+.scroll{max-height:260px;overflow:auto}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Energy Monitor Console</h1>
+  <div class="pills">
+    <span class="pill" id="pBroker">Broker: connecting</span>
+    <span class="pill" id="pDevice">Device: unknown</span>
+    <span class="pill" id="pRelay">Relay: --</span>
+    <span class="pill num" id="pSig">RSSI --</span>
+  </div>
+</header>
+<main>
+  <div id="banner" role="alert"></div>
+
+  <section class="meters">
+    <div class="panel"><h2>Voltage</h2><div class="big num" id="vV">--<small>V</small></div>
+      <div class="bar" style="--c:var(--volt)"><i id="bV"></i><b id="mV1"></b><b id="mV2"></b></div>
+      <div class="scale"><span>180</span><span>270</span></div></div>
+    <div class="panel"><h2>Current</h2><div class="big num" id="vI">--<small>A</small></div>
+      <div class="bar" style="--c:var(--amp)"><i id="bI"></i><b id="mI"></b></div>
+      <div class="scale"><span>0</span><span>15</span></div></div>
+    <div class="panel"><h2>Power</h2><div class="big num" id="vP">--<small>W</small></div>
+      <div class="bar" style="--c:var(--pow)"><i id="bP"></i><b id="mP"></b></div>
+      <div class="scale"><span>0</span><span>4000</span></div></div>
+  </section>
+
+  <section class="stats num">
+    <div><span>Energy used</span><strong id="sE">--</strong></div>
+    <div><span>Bill so far</span><strong id="sB">--</strong></div>
+    <div><span>Projected month</span><strong id="sPB">--</strong></div>
+    <div><span>Projected units</span><strong id="sPK">--</strong></div>
+    <div><span>CO2 emitted</span><strong id="sC">--</strong></div>
+    <div><span>Peak power</span><strong id="sPk">--</strong></div>
+    <div><span>Apparent power</span><strong id="sVA">--</strong></div>
+    <div><span>Trips</span><strong id="sT">--</strong></div>
+  </section>
+
+  <section class="two">
+    <div class="panel"><h2>Voltage (V)</h2><canvas id="cV"></canvas></div>
+    <div class="panel"><h2>Power (W) and current (A)</h2><canvas id="cP"></canvas></div>
+  </section>
+
+  <section class="two">
+    <div class="panel">
+      <h2>Remote protection</h2>
+      <div class="controls">
+        <button data-cmd='{"cmd":"relay","state":"off"}' class="danger">Open relay</button>
+        <button data-cmd='{"cmd":"relay","state":"on"}'>Close relay</button>
+        <button data-cmd='{"cmd":"reset_fault"}'>Reset fault</button>
+        <button data-cmd='{"cmd":"mute"}'>Toggle mute</button>
+        <button data-cmd='{"cmd":"reset_energy"}'>Reset energy</button>
+        <button id="csv">Export CSV</button>
+      </div>
+      <form id="cfg">
+        <label>Min voltage<input name="vMin" type="number" step="1"></label>
+        <label>Max voltage<input name="vMax" type="number" step="1"></label>
+        <label>Max current (A)<input name="iMax" type="number" step="0.1"></label>
+        <label>Max power (W)<input name="pMax" type="number" step="10"></label>
+        <button type="submit">Apply limits</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>Event log</h2>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Event</th><th>Detail</th><th>V / A</th></tr></thead><tbody id="log"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Connection</h2>
+    <form id="topicForm"><label style="grid-column:1/-1">Topic base (must match the firmware)<input id="base"></label><button type="submit">Reconnect</button></form>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULT_BASE = 'smart-electricity-monitor/suryansh-7f3a';
+let base = DEFAULT_BASE, client, limits = {vMin:207, vMax:253, iMax:10, pMax:2200};
+try { base = localStorage.getItem('base') || DEFAULT_BASE; } catch (e) {}
+$('base').value = base;
+
+const MAXPTS = 120, rows = [];
+const mk = (id, sets) => new Chart($(id), {type:'line', data:{labels:[], datasets:sets}, options:{
+  animation:false, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+  elements:{point:{radius:0}, line:{borderWidth:2, tension:.25}},
+  scales:{x:{ticks:{color:'#8fa3b5', maxTicksLimit:6}, grid:{color:'#22364a'}},
+          y:{ticks:{color:'#8fa3b5'}, grid:{color:'#22364a'}},
+          ...(sets.length > 1 ? {y1:{position:'right', ticks:{color:'#8fa3b5'}, grid:{display:false}}} : {})},
+  plugins:{legend:{labels:{color:'#8fa3b5', boxWidth:12}}}}});
+const cV = mk('cV', [{label:'Voltage', data:[], borderColor:'#5cc8d7'}]);
+const cP = mk('cP', [{label:'Power', data:[], borderColor:'#e8a65d', yAxisID:'y'},
+                     {label:'Current', data:[], borderColor:'#b9a1f0', yAxisID:'y1'}]);
+
+function push(chart, label, vals) {
+  chart.data.labels.push(label);
+  vals.forEach((v, i) => chart.data.datasets[i].data.push(v));
+  if (chart.data.labels.length > MAXPTS) { chart.data.labels.shift(); chart.data.datasets.forEach(d => d.data.shift()); }
+  chart.update('none');
+}
+const pct = (v, lo, hi) => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)) + '%';
+const clock = ts => new Date((ts || Date.now() / 1000) * 1000).toLocaleTimeString();
+
+function drawLimits() {
+  $('mV1').style.left = pct(limits.vMin, 180, 270); $('mV2').style.left = pct(limits.vMax, 180, 270);
+  $('mI').style.left = pct(limits.iMax, 0, 15); $('mP').style.left = pct(limits.pMax, 0, 4000);
+  const f = $('cfg'); for (const k in limits) f.elements[k].value = limits[k];
+}
+
+function onData(d) {
+  $('vV').firstChild.nodeValue = d.voltage.toFixed(1); $('vI').firstChild.nodeValue = d.current.toFixed(2);
+  $('vP').firstChild.nodeValue = Math.round(d.power);
+  $('bV').style.width = pct(d.voltage, 180, 270); $('bI').style.width = pct(d.current, 0, 15); $('bP').style.width = pct(d.power, 0, 4000);
+  $('sE').textContent = d.energy.toFixed(4) + ' kWh'; $('sB').textContent = 'Rs ' + d.bill.toFixed(2);
+  $('sPB').textContent = d.projBill ? 'Rs ' + d.projBill.toFixed(0) : 'learning';
+  $('sPK').textContent = d.projKwh ? d.projKwh.toFixed(1) + ' kWh' : 'learning';
+  $('sC').textContent = d.co2.toFixed(3) + ' kg'; $('sPk').textContent = Math.round(d.peakPower) + ' W';
+  $('sVA').textContent = Math.round(d.apparent) + ' VA'; $('sT').textContent = d.trips;
+  const pr = $('pRelay'); pr.textContent = 'Relay: ' + (d.relay ? 'closed' : 'open'); pr.className = 'pill ' + (d.relay ? 'on' : 'off');
+  $('pSig').textContent = 'RSSI ' + d.rssi + ' dBm';
+  const b = $('banner');
+  b.classList.toggle('show', d.status !== 'NORMAL');
+  b.textContent = d.status === 'MANUAL_OFF' ? 'Load switched off remotely.' : d.status + (d.relay ? '' : ': relay tripped, load disconnected.') + (d.muted ? ' (alarm muted)' : '');
+  const t = clock(d.ts); push(cV, t, [d.voltage]); push(cP, t, [d.power, d.current]);
+  rows.push([new Date().toISOString(), d.voltage, d.current, d.power, d.energy, d.bill, d.status]);
+}
+
+function onEvent(e) {
+  const tr = document.createElement('tr');
+  [clock(e.ts), e.type, e.detail, e.voltage.toFixed(0) + ' / ' + e.current.toFixed(1)].forEach((v, i) => {
+    const td = document.createElement('td'); td.textContent = v;
+    if (i === 1) td.className = 'tag ' + e.type; tr.appendChild(td);
+  });
+  $('log').prepend(tr);
+  while ($('log').rows.length > 60) $('log').deleteRow(-1);
+}
+
+function connect() {
+  if (client) client.end(true);
+  $('pBroker').textContent = 'Broker: connecting'; $('pBroker').className = 'pill';
+  client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {clientId:'console-' + Math.random().toString(16).slice(2, 10), reconnectPeriod:3000});
+  client.on('connect', () => {
+    $('pBroker').textContent = 'Broker: connected'; $('pBroker').className = 'pill on';
+    client.subscribe([base + '/data', base + '/event', base + '/status', base + '/config']);
+  });
+  client.on('close', () => { $('pBroker').textContent = 'Broker: offline'; $('pBroker').className = 'pill off'; });
+  client.on('message', (topic, buf) => {
+    const msg = buf.toString(), key = topic.slice(base.length + 1);
+    if (key === 'status') { $('pDevice').textContent = 'Device: ' + msg; $('pDevice').className = 'pill ' + (msg === 'online' ? 'on' : 'off'); return; }
+    let j; try { j = JSON.parse(msg); } catch (e) { return; }
+    if (key === 'data') onData(j); else if (key === 'event') onEvent(j); else if (key === 'config') { limits = j; drawLimits(); }
+  });
+}
+const send = o => client && client.connected && client.publish(base + '/cmd', JSON.stringify(o));
+
+document.querySelectorAll('[data-cmd]').forEach(b => b.onclick = () => send(JSON.parse(b.dataset.cmd)));
+$('cfg').onsubmit = e => { e.preventDefault(); const o = {cmd:'config'}; for (const k in limits) o[k] = parseFloat(e.target.elements[k].value); send(o); };
+$('topicForm').onsubmit = e => { e.preventDefault(); base = $('base').value.trim() || DEFAULT_BASE; try { localStorage.setItem('base', base); } catch (x) {} connect(); };
+$('csv').onclick = () => {
+  const csv = 'time,voltage_V,current_A,power_W,energy_kWh,bill_Rs,status\n' + rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'energy-log.csv'; a.click();
+};
+drawLimits(); connect();
+</script>
+</body>
+</html>
