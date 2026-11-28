@@ -124,6 +124,7 @@ Commands:
 {"cmd":"mute","value":true}
 {"cmd":"config","vMin":207,"vMax":253,"iMax":10,"pMax":2200}
 ```
+<img width="1877" height="848" alt="image" src="https://github.com/user-attachments/assets/cef7f390-313e-47d2-b28b-874b3f267365" />
 
 ## Running the project
 
