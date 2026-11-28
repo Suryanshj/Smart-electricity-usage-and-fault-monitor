@@ -4,9 +4,8 @@ An ESP32-based energy meter and protection system. It measures voltage, current,
 
 | | |
 |---|---|
-| Simulation | `<WOKWI PROJECT LINK>` |
-| Live dashboard | `<DASHBOARD LINK>` |
-| Demo video | `<VIDEO LINK>` |
+| Simulation | https://wokwi.com/projects/481913448128272385 |
+| Live dashboard | https://smart-usage-n-fault-monitor-dashboard.netlify.app |
 
 ## Contents
 - [Features](#features)
