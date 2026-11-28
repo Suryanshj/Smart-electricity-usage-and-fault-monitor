@@ -80,6 +80,8 @@ Voltage and current are supplied by two potentiometers in the simulation: the vo
 | Reset button | GPIO 25 |
 | Page button | GPIO 26 |
 
+<img width="801" height="680" alt="Screenshot 2026-11-28 120203" src="https://github.com/user-attachments/assets/6c780a5a-e25b-490e-be6c-00719bd31982" />
+
 Buttons: reset short press clears a fault, long press (3 s) clears energy; page short press changes the OLED page, long press (1.5 s) mutes the alarm.
 
 ## Protection logic
